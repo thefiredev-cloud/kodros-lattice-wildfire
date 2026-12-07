@@ -14,7 +14,33 @@ Written by a firefighter-paramedic as part of [Kodros](https://kodros.ai), using
 
 Public fire data goes in, a shared Lattice picture, a station check and a verified brief come out.
 
-![Architecture](docs/architecture.svg)
+```mermaid
+flowchart LR
+  subgraph b0["One machine, no GPU needed"]
+    feeds["1. Fireline Feeds<br/>fetch, filter to the area, publish entities"]
+    fusion["2. Ember Fusion<br/>7-day heat history, flags possible new starts"]
+    planner["3. Recon Planner<br/>assigns a station check per candidate"]
+    analyst["4. Analyst<br/>brief from gathered facts, every number checked"]
+    talk["5. Lattice Talk<br/>MCP tools and a chat CLI"]
+    map["lw-map<br/>Leaflet view, loopback only"]
+    lattice[("Lattice<br/>entities and tasks, Anduril SDK")]
+  end
+  public["Public feeds, no keys<br/>NASA FIRMS, NIFC, NWS, CAL FIRE, LA County"]
+  llm["Your model endpoint<br/>OpenAI-compatible, self-hosted"]
+  user["You<br/>browser, chat client"]
+  public -->|"HTTPS, cached by TTL"| feeds
+  feeds ==>|"publish entities"| lattice
+  lattice ==>|"hotspots, incidents"| fusion
+  fusion ==>|"candidate track"| lattice
+  lattice -->|"candidates, stations"| planner
+  planner -->|"task"| analyst
+  analyst -.->|"chat completion"| llm
+  analyst -->|"brief entity"| lattice
+  lattice -->|"read"| talk
+  lattice -->|"read"| map
+  talk -->|"MCP, CLI"| user
+  map -->|"http://127.0.0.1"| user
+```
 
 1. **Feeds.** Fetch NASA FIRMS hotspots (3 satellites), NIFC incidents and perimeters, NWS alerts, CAL FIRE and LA County facilities. No keys. Publish them to Lattice as entities.
 2. **Fusion.** Score heat against 7 days of history, hold back steady industrial heat, publish a candidate track for a possible new start.
