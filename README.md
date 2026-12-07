@@ -12,26 +12,17 @@ Written by a firefighter-paramedic as part of [Kodros](https://kodros.ai), using
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph Public[Public feeds, no keys]
-    F1[NASA FIRMS VIIRS: 3 satellites] & F2[NIFC WFIGS incidents, perimeters] & F3[NWS alerts, forecasts] & F4[LA County stations, hospitals, hazard zones]
-  end
-  Public --> Feeds[1 Fireline Feeds: publish entities]
-  Feeds --> L[(Lattice entities and tasks)]
-  L --> Fusion[2 Ember Fusion: perceivers, 7-day heat history]
-  Fusion -->|possible new start| L
-  L --> Planner[3 Recon Planner: assign a station check]
-  Planner -->|task| Analyst[4 Kodros Analyst: brief from gathered facts]
-  Analyst -->|OpenAI API| LLM[Local cluster model]
-  Analyst -->|brief| L
-  L --> Talk[5 Lattice Talk: MCP tools and chat CLI]
-  L --> Map[lw-map: Leaflet view on 127.0.0.1]
-```
+Public fire data goes in, a shared Lattice picture, a station check and a verified brief come out.
 
-Static diagram: [docs/architecture.svg](docs/architecture.svg). Step-by-step build: [BUILD.md](BUILD.md).
+![Architecture](docs/architecture.svg)
 
-Every number, name and direction in a brief is checked against the facts the analyst gathered. A line that fails the check is replaced with the raw facts. Steady industrial heat (refineries) is held back using 7 days of history from all three satellites. A local contract harness stands in for a Lattice server and validates every request body against Anduril's published REST OpenAPI spec.
+1. **Feeds.** Fetch NASA FIRMS hotspots (3 satellites), NIFC incidents and perimeters, NWS alerts, CAL FIRE and LA County facilities. No keys. Publish them to Lattice as entities.
+2. **Fusion.** Score heat against 7 days of history, hold back steady industrial heat, publish a candidate track for a possible new start.
+3. **Planner.** Pick the station that should check each candidate and create a task.
+4. **Analyst.** Gather the facts around the task, ask your own model endpoint for a brief, check every number, name and direction against the facts. A failing line is replaced with the raw facts.
+5. **Talk and map.** Ask questions over MCP or the CLI; look at the picture on a Leaflet map bound to `127.0.0.1`.
+
+A local harness stands in for a Lattice server and validates every request body against Anduril's published REST OpenAPI spec. Walkthrough with source paths: [docs/architecture.md](docs/architecture.md). Step-by-step build: [BUILD.md](BUILD.md).
 
 ## Stack
 

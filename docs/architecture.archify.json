@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Lattice wildfire apps: public feeds to intel briefs",
+    "output": "architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/thefiredev-cloud/kodros-lattice-wildfire.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "acc8de2ffcf77ec0495a2a96adb7c1c42323b185"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "public",
+      "type": "external",
+      "label": "Public feeds, no keys",
+      "sublabel": "NASA FIRMS, NIFC, NWS, CAL FIRE, LA County",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/feeds/sources.py",
+          "line": 44,
+          "end_line": 55
+        }
+      ]
+    },
+    {
+      "id": "feeds",
+      "type": "backend",
+      "label": "1. Fireline Feeds",
+      "sublabel": "fetch, filter to the area, publish entities",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/feeds/sources.py",
+          "line": 237,
+          "end_line": 246
+        },
+        {
+          "path": "src/lattice_wildfire/feeds/publisher.py",
+          "line": 101,
+          "end_line": 128
+        }
+      ]
+    },
+    {
+      "id": "lattice",
+      "type": "database",
+      "label": "Lattice",
+      "sublabel": "entities and tasks, Anduril SDK",
+      "tag": "sandbox or local harness",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/core/client.py",
+          "line": 32,
+          "end_line": 32
+        },
+        {
+          "path": "src/lattice_wildfire/run/__main__.py",
+          "line": 66,
+          "end_line": 66
+        }
+      ]
+    },
+    {
+      "id": "fusion",
+      "type": "backend",
+      "label": "2. Ember Fusion",
+      "sublabel": "7-day heat history, flags possible new starts",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/fusion/fuser.py",
+          "line": 106,
+          "end_line": 106
+        },
+        {
+          "path": "src/lattice_wildfire/fusion/fuser.py",
+          "line": 197,
+          "end_line": 197
+        }
+      ]
+    },
+    {
+      "id": "planner",
+      "type": "backend",
+      "label": "3. Recon Planner",
+      "sublabel": "assigns a station check per candidate",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/planner/runner.py",
+          "line": 46,
+          "end_line": 46
+        },
+        {
+          "path": "src/lattice_wildfire/planner/runner.py",
+          "line": 42,
+          "end_line": 42
+        }
+      ]
+    },
+    {
+      "id": "analyst",
+      "type": "backend",
+      "label": "4. Analyst",
+      "sublabel": "brief from gathered facts, every number checked",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/analyst/agent.py",
+          "line": 202,
+          "end_line": 202
+        },
+        {
+          "path": "src/lattice_wildfire/analyst/brief.py",
+          "line": 125,
+          "end_line": 130
+        },
+        {
+          "path": "src/lattice_wildfire/analyst/brief.py",
+          "line": 168,
+          "end_line": 168
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "Your model endpoint",
+      "sublabel": "OpenAI-compatible, self-hosted",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/core/llm.py",
+          "line": 44,
+          "end_line": 49
+        },
+        {
+          "path": "src/lattice_wildfire/core/llm.py",
+          "line": 141,
+          "end_line": 141
+        }
+      ]
+    },
+    {
+      "id": "talk",
+      "type": "backend",
+      "label": "5. Lattice Talk",
+      "sublabel": "MCP tools and a chat CLI",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/talk/mcp_server.py",
+          "line": 40,
+          "end_line": 40
+        },
+        {
+          "path": "src/lattice_wildfire/talk/ask.py"
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "type": "frontend",
+      "label": "lw-map",
+      "sublabel": "Leaflet view, loopback only",
+      "sources": [
+        {
+          "path": "src/lattice_wildfire/map/server.py",
+          "line": 96,
+          "end_line": 107
+        },
+        {
+          "path": "src/lattice_wildfire/map/static/index.html"
+        }
+      ]
+    },
+    {
+      "id": "user",
+      "type": "external",
+      "label": "You",
+      "sublabel": "browser, chat client",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 46,
+          "end_line": 49
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "One machine, no GPU needed",
+      "wraps": [
+        "feeds",
+        "fusion",
+        "planner",
+        "analyst",
+        "talk",
+        "map",
+        "lattice"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "public",
+      "to": "feeds",
+      "label": "HTTPS, cached by TTL"
+    },
+    {
+      "id": "c2",
+      "from": "feeds",
+      "to": "lattice",
+      "label": "publish entities",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c3",
+      "from": "lattice",
+      "to": "fusion",
+      "label": "hotspots, incidents",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c4",
+      "from": "fusion",
+      "to": "lattice",
+      "label": "candidate track",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c5",
+      "from": "lattice",
+      "to": "planner",
+      "label": "candidates, stations"
+    },
+    {
+      "id": "c6",
+      "from": "planner",
+      "to": "analyst",
+      "label": "task"
+    },
+    {
+      "id": "c7",
+      "from": "analyst",
+      "to": "llm",
+      "label": "chat completion",
+      "variant": "dashed"
+    },
+    {
+      "id": "c8",
+      "from": "analyst",
+      "to": "lattice",
+      "label": "brief entity"
+    },
+    {
+      "id": "c9",
+      "from": "lattice",
+      "to": "talk",
+      "label": "read"
+    },
+    {
+      "id": "c10",
+      "from": "lattice",
+      "to": "map",
+      "label": "read"
+    },
+    {
+      "id": "c11",
+      "from": "talk",
+      "to": "user",
+      "label": "MCP, CLI"
+    },
+    {
+      "id": "c12",
+      "from": "map",
+      "to": "user",
+      "label": "http://127.0.0.1"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Trust but verify",
+      "items": [
+        "Every number, name and direction in a brief is checked against the gathered facts",
+        "A failing line is replaced with the raw facts"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Fewer false starts",
+      "items": [
+        "Steady industrial heat is held back with 7 days of history from 3 satellites"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Contract tested",
+      "items": [
+        "A local harness stands in for Lattice and validates every request body against Anduril's OpenAPI spec",
+        "Not a dispatch or warning system"
+      ]
+    }
+  ]
+}
